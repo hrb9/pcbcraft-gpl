@@ -73,20 +73,20 @@ impl App {
         if self.library.catalog.is_none() && self.library.pending.is_none() {
             self.library.request(ui.ctx(), "library.catalog", json!({}));
         }
-        ui.heading(self.tr("KiCad libraries"));
+        let lang = self.preferences.language;
+        i18n::heading(ui, lang, "KiCad libraries");
         i18n::wrapped_label(
             ui,
-            self.preferences.language,
+            lang,
             "Browse installed libraries · definitions used by a project are embedded on placement.",
         );
         let busy = self.library.pending.is_some();
         let before = self.library.kind;
-        let lang = self.preferences.language;
         ui.add_enabled_ui(!busy, |ui| {
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut self.library.kind, false, i18n::t(lang, "Symbols"));
-                ui.selectable_value(&mut self.library.kind, true, i18n::t(lang, "Footprints"));
-                if ui.button(i18n::t(lang, "Refresh folders")).clicked() {
+                i18n::selectable_value(ui, lang, &mut self.library.kind, false, "Symbols");
+                i18n::selectable_value(ui, lang, &mut self.library.kind, true, "Footprints");
+                if i18n::button(ui, lang, "Refresh folders").clicked() {
                     self.library.catalog = None;
                     self.library.path.clear();
                     self.library.results = None;
@@ -152,7 +152,7 @@ impl App {
                     }
                 });
             ui.horizontal(|ui| {
-                ui.label(self.tr("Library path"));
+                i18n::label(ui, lang, "Library path");
                 ui.add(egui::TextEdit::singleline(&mut self.library.path).desired_width(480.0));
             });
             ui.horizontal(|ui| {
@@ -161,7 +161,7 @@ impl App {
                         .hint_text(i18n::t(lang, "Search names, descriptions, keywords"))
                         .desired_width(360.0),
                 );
-                if ui.button(i18n::t(lang, "Search")).clicked()
+                if i18n::button(ui, lang, "Search").clicked()
                     || (response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)))
                 {
                     changed = true;
@@ -174,7 +174,7 @@ impl App {
         if busy {
             ui.horizontal(|ui| {
                 ui.spinner();
-                ui.label(self.tr("Reading library…"));
+                i18n::label(ui, lang, "Reading library…");
             });
         }
         if !self.library.error.is_empty() {
@@ -211,17 +211,19 @@ impl App {
             let left = &mut cols[0];
             if let Some(total) = results.get("total").and_then(Value::as_u64) {
                 let total_s = total.to_string();
-                left.label(i18n::tf(
+                i18n::label_fmt(
+                    left,
                     lang,
                     "{} matches in scanned entries · showing up to 100",
                     &[&total_s],
-                ));
+                );
             }
             if results.get("scan_truncated").and_then(Value::as_bool) == Some(true) {
-                left.label(i18n::t(
+                i18n::label(
+                    left,
                     lang,
                     "Directory scan reached its limit; more entries may exist.",
-                ));
+                );
             }
             egui::ScrollArea::vertical()
                 .id_salt("library-results")
@@ -289,13 +291,13 @@ impl App {
                     {
                         right.heading(&def.name);
                         right.label(&def.description);
-                        if right
-                            .add_enabled(
-                                preview.get("source_truncated").and_then(Value::as_bool)
-                                    != Some(true),
-                                egui::Button::new(i18n::t(lang, "Edit a copy →")),
-                            )
-                            .clicked()
+                        if i18n::add_button(
+                            right,
+                            lang,
+                            preview.get("source_truncated").and_then(Value::as_bool) != Some(true),
+                            "Edit a copy →",
+                        )
+                        .clicked()
                         {
                             let mut copy = def.clone();
                             copy.name.push_str("_custom");
@@ -311,7 +313,7 @@ impl App {
                         self.library_preview(right, None, Some(&def));
                         let pads_s = def.pads.len().to_string();
                         let gfx_s = def.graphics.len().to_string();
-                        right.label(i18n::tf(lang, "{} pads · {} graphics", &[&pads_s, &gfx_s]));
+                        i18n::label_fmt(right, lang, "{} pads · {} graphics", &[&pads_s, &gfx_s]);
                         let supported = pcbcraft_doc::validate_footprint_support(&def);
                         if let Err(e) = &supported {
                             right.label(e);
@@ -339,12 +341,14 @@ impl App {
                                     "Pad numbers must match every pin of the selected symbol.",
                                 );
                             }
-                            if right
-                                .add_enabled(
-                                    supported.is_ok() && matches,
-                                    egui::Button::new(i18n::tf(lang, "Assign to {}", &[&reference])),
-                                )
-                                .clicked()
+                            if i18n::add_button_fmt(
+                                right,
+                                lang,
+                                supported.is_ok() && matches,
+                                "Assign to {}",
+                                &[&reference],
+                            )
+                            .clicked()
                             {
                                 self.run("footprint.assign", json!({"id":id,"path":path}));
                             }
@@ -362,12 +366,13 @@ impl App {
                 {
                     right.heading(&def.name);
                     right.label(&def.description);
-                    if right
-                        .add_enabled(
-                            preview.get("source_truncated").and_then(Value::as_bool) != Some(true),
-                            egui::Button::new(i18n::t(lang, "Edit a copy →")),
-                        )
-                        .clicked()
+                    if i18n::add_button(
+                        right,
+                        lang,
+                        preview.get("source_truncated").and_then(Value::as_bool) != Some(true),
+                        "Edit a copy →",
+                    )
+                    .clicked()
                     {
                         let mut copy = def.clone();
                         copy.name.push_str("_custom");
@@ -392,14 +397,14 @@ impl App {
                     .is_ok();
                     let pins_s = def.pins.len().to_string();
                     let units_s = def.pins.iter().map(|p| p.unit).max().unwrap_or(1).to_string();
-                    right.label(i18n::tf(lang, "{} pins · {} units", &[&pins_s, &units_s]));
-                    right.label(i18n::tf(lang, "Suggested footprint: {}", &[&def.footprint]));
-                    if right
-                        .add_enabled(
-                            supported,
-                            egui::Button::new(i18n::t(lang, "Place in schematic →")),
-                        )
-                        .clicked()
+                    i18n::label_fmt(right, lang, "{} pins · {} units", &[&pins_s, &units_s]);
+                    i18n::label_fmt(
+                        right,
+                        lang,
+                        "Suggested footprint: {}",
+                        &[&def.footprint],
+                    );
+                    if i18n::add_button(right, lang, supported, "Place in schematic →").clicked()
                     {
                         self.change_tab(Tab::Schematic);
                         self.tool = Tool::LibraryPlace(path, def.name.clone(), Box::new(def));
@@ -421,9 +426,13 @@ impl App {
             }
         });
         ui.separator();
-        ui.hyperlink_to(
-            self.tr("KiCad libraries: CC-BY-SA 4.0 + design exception"),
-            "https://www.kicad.org/libraries/license/",
+        i18n::a11y_label(
+            ui.hyperlink_to(
+                self.tr("KiCad libraries: CC-BY-SA 4.0 + design exception"),
+                "https://www.kicad.org/libraries/license/",
+            ),
+            egui::WidgetType::Link,
+            i18n::t_logical(lang, "KiCad libraries: CC-BY-SA 4.0 + design exception"),
         );
         i18n::wrapped_label(
             ui,
@@ -447,8 +456,9 @@ impl App {
                 self.library.preview_unit = 1;
             }
             if units.len() > 1 {
+                let lang = self.preferences.language;
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(self.tr("Preview unit"));
+                    i18n::label(ui, lang, "Preview unit");
                     for unit in units {
                         ui.selectable_value(&mut self.library.preview_unit, unit, unit.to_string());
                     }

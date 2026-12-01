@@ -130,20 +130,20 @@ fn new_footprint() -> FootprintDefinition {
 }
 fn point(ui: &mut egui::Ui, lang: i18n::Lang, label: &'static str, p: &mut Point) {
     ui.horizontal(|ui| {
-        ui.label(i18n::t(lang, label));
+        i18n::label(ui, lang, label);
         ui.add(egui::DragValue::new(&mut p.x).speed(0.1).prefix("X "));
         ui.add(egui::DragValue::new(&mut p.y).speed(0.1).prefix("Y "));
     });
 }
 fn text(ui: &mut egui::Ui, lang: i18n::Lang, label: &'static str, value: &mut String) {
     ui.horizontal(|ui| {
-        ui.label(i18n::t(lang, label));
+        i18n::label(ui, lang, label);
         ui.text_edit_singleline(value);
     });
 }
 fn number(ui: &mut egui::Ui, lang: i18n::Lang, label: &'static str, value: &mut f64) {
     ui.horizontal(|ui| {
-        ui.label(i18n::t(lang, label));
+        i18n::label(ui, lang, label);
         ui.add(egui::DragValue::new(value).speed(0.1));
     });
 }
@@ -208,18 +208,18 @@ fn graphic(ui: &mut egui::Ui, lang: i18n::Lang, g: &mut Graphic) {
             for (i, p) in points.iter_mut().enumerate().take(128) {
                 let idx_s = (i + 1).to_string();
                 ui.horizontal(|ui| {
-                    ui.label(i18n::tf(lang, "Vertex {}", &[&idx_s]));
+                    i18n::label_fmt(ui, lang, "Vertex {}", &[&idx_s]);
                     ui.add(egui::DragValue::new(&mut p.x).speed(0.1).prefix("X "));
                     ui.add(egui::DragValue::new(&mut p.y).speed(0.1).prefix("Y "));
                 });
             }
             if points.len() > 128 {
-                ui.label(i18n::t(lang, "Remaining vertices are preserved."));
+                i18n::label(ui, lang, "Remaining vertices are preserved.");
             }
-            if ui.button(i18n::t(lang, "Add vertex")).clicked() && points.len() < 128 {
+            if i18n::button(ui, lang, "Add vertex").clicked() && points.len() < 128 {
                 points.push(Point::default());
             }
-            if ui.button(i18n::t(lang, "Remove last vertex")).clicked() && points.len() > 2 {
+            if i18n::button(ui, lang, "Remove last vertex").clicked() && points.len() > 2 {
                 points.pop();
             }
             number(ui, lang, "Stroke", width);
@@ -244,8 +244,8 @@ fn graphic(ui: &mut egui::Ui, lang: i18n::Lang, g: &mut Graphic) {
 fn add_graphic(ui: &mut egui::Ui, lang: i18n::Lang, layer: &str) -> Option<Graphic> {
     let mut result = None;
     ui.horizontal_wrapped(|ui| {
-        ui.label(i18n::t(lang, "Add drawing:"));
-        if ui.button(i18n::t(lang, "Line")).clicked() {
+        i18n::label(ui, lang, "Add drawing:");
+        if i18n::button(ui, lang, "Line").clicked() {
             result = Some(Graphic::Line {
                 start: Point::new(-3.0, 0.0),
                 end: Point::new(3.0, 0.0),
@@ -253,10 +253,10 @@ fn add_graphic(ui: &mut egui::Ui, lang: i18n::Lang, layer: &str) -> Option<Graph
                 layer: layer.into(),
             });
         }
-        if ui.button(i18n::t(lang, "Rectangle")).clicked() {
+        if i18n::button(ui, lang, "Rectangle").clicked() {
             result = Some(rectangle(layer));
         }
-        if ui.button(i18n::t(lang, "Circle")).clicked() {
+        if i18n::button(ui, lang, "Circle").clicked() {
             result = Some(Graphic::Circle {
                 center: Point::default(),
                 radius: 2.0,
@@ -265,7 +265,7 @@ fn add_graphic(ui: &mut egui::Ui, lang: i18n::Lang, layer: &str) -> Option<Graph
                 layer: layer.into(),
             });
         }
-        if ui.button(i18n::t(lang, "Arc")).clicked() {
+        if i18n::button(ui, lang, "Arc").clicked() {
             result = Some(Graphic::Arc {
                 start: Point::new(-3.0, 0.0),
                 mid: Point::new(0.0, -3.0),
@@ -274,7 +274,7 @@ fn add_graphic(ui: &mut egui::Ui, lang: i18n::Lang, layer: &str) -> Option<Graph
                 layer: layer.into(),
             });
         }
-        if ui.button(i18n::t(lang, "Polyline")).clicked() {
+        if i18n::button(ui, lang, "Polyline").clicked() {
             result = Some(Graphic::Polyline {
                 points: vec![
                     Point::new(-2.0, 2.0),
@@ -286,7 +286,7 @@ fn add_graphic(ui: &mut egui::Ui, lang: i18n::Lang, layer: &str) -> Option<Graph
                 layer: layer.into(),
             });
         }
-        if ui.button(i18n::t(lang, "Text")).clicked() {
+        if i18n::button(ui, lang, "Text").clicked() {
             result = Some(Graphic::Text {
                 position: Point::default(),
                 angle: 0.0,
@@ -302,23 +302,27 @@ impl App {
     pub(super) fn library_workspaces(&mut self, ui: &mut egui::Ui) {
         let lang = self.preferences.language;
         ui.horizontal(|ui| {
-            ui.selectable_value(
+            i18n::selectable_value(
+                ui,
+                lang,
                 &mut self.library.editor.mode,
                 0,
-                i18n::t(lang, "Installed libraries"),
+                "Installed libraries",
             );
-            ui.selectable_value(
+            i18n::selectable_value(
+                ui,
+                lang,
                 &mut self.library.editor.mode,
                 1,
-                i18n::t(lang, "Project library"),
+                "Project library",
             );
-            ui.selectable_value(&mut self.library.editor.mode, 2, i18n::t(lang, "Editor"));
-            if ui.button(i18n::t(lang, "New symbol")).clicked() {
+            i18n::selectable_value(ui, lang, &mut self.library.editor.mode, 2, "Editor");
+            if i18n::button(ui, lang, "New symbol").clicked() {
                 self.library.editor.draft = Some(Draft::Symbol(new_symbol()));
                 self.library.editor.mode = 2;
                 self.library.editor.notice = None;
             }
-            if ui.button(i18n::t(lang, "New footprint")).clicked() {
+            if i18n::button(ui, lang, "New footprint").clicked() {
                 self.library.editor.draft = Some(Draft::Footprint(new_footprint()));
                 self.library.editor.mode = 2;
                 self.library.editor.notice = None;
@@ -332,30 +336,31 @@ impl App {
         }
     }
     fn project_library(&mut self, ui: &mut egui::Ui) {
-        ui.heading(self.tr("Editable project library"));
+        let lang = self.preferences.language;
+        i18n::heading(ui, lang, "Editable project library");
         i18n::wrapped_label(
             ui,
-            self.preferences.language,
+            lang,
             "Saved definitions live in this project. Placed components retain their embedded copies.",
         );
         ui.horizontal(|ui| {
-            ui.label(self.tr("Collection file"));
+            i18n::label(ui, lang, "Collection file");
             ui.text_edit_singleline(&mut self.library.editor.path);
-            if ui.button(self.tr("Save library")).clicked() {
+            if i18n::button(ui, lang, "Save library").clicked() {
                 self.tool_call("library.save", json!({"path":self.library.editor.path}));
             }
-            if ui.button(self.tr("Load library")).clicked() {
+            if i18n::button(ui, lang, "Load library").clicked() {
                 self.run("library.load", json!({"path":self.library.editor.path}));
             }
         });
         ui.separator();
-        ui.heading(self.tr("Symbols"));
+        i18n::heading(ui, lang, "Symbols");
         for def in self.project.library.symbols.clone() {
             ui.horizontal_wrapped(|ui| {
                 ui.strong(&def.name);
                 let pins_s = def.pins.len().to_string();
-                ui.label(self.trf("{} physical pins", &[&pins_s]));
-                if ui.button(self.tr("Edit")).clicked() {
+                i18n::label_fmt(ui, lang, "{} physical pins", &[&pins_s]);
+                if i18n::button(ui, lang, "Edit").clicked() {
                     self.library.editor.draft = Some(Draft::Symbol(def.clone()));
                     self.library.editor.mode = 2;
                     self.library.editor.notice = None;
@@ -369,26 +374,23 @@ impl App {
                     None,
                 )
                 .is_ok();
-                if ui
-                    .add_enabled(supported, egui::Button::new(self.tr("Place")))
-                    .clicked()
-                {
+                if i18n::add_button(ui, lang, supported, "Place").clicked() {
                     self.change_tab(Tab::Schematic);
                     self.tool = Tool::CustomPlace(def.name.clone(), Box::new(def.clone()));
                 }
-                if ui.button(self.tr("Remove")).clicked() {
+                if i18n::button(ui, lang, "Remove").clicked() {
                     self.run("library.symbol.remove", json!({"name":def.name}));
                 }
             });
         }
         ui.separator();
-        ui.heading(self.tr("Footprints"));
+        i18n::heading(ui, lang, "Footprints");
         for def in self.project.library.footprints.clone() {
             ui.horizontal_wrapped(|ui| {
                 ui.strong(&def.name);
                 let pads_s = def.pads.len().to_string();
-                ui.label(self.trf("{} pads", &[&pads_s]));
-                if ui.button(self.tr("Edit")).clicked() {
+                i18n::label_fmt(ui, lang, "{} pads", &[&pads_s]);
+                if i18n::button(ui, lang, "Edit").clicked() {
                     self.library.editor.draft = Some(Draft::Footprint(def.clone()));
                     self.library.editor.mode = 2;
                     self.library.editor.notice = None;
@@ -405,17 +407,18 @@ impl App {
                             .map(|p| p.number.as_str())
                             .collect::<std::collections::BTreeSet<_>>()
                 });
-                if ui
-                    .add_enabled(
-                        matching && pcbcraft_doc::validate_footprint_support(&def).is_ok(),
-                        egui::Button::new(self.tr("Assign to selection")),
-                    )
-                    .clicked()
+                if i18n::add_button(
+                    ui,
+                    lang,
+                    matching && pcbcraft_doc::validate_footprint_support(&def).is_ok(),
+                    "Assign to selection",
+                )
+                .clicked()
                     && let Some(id) = selected.map(|c| c.id)
                 {
                     self.run("footprint.assign_custom", json!({"id":id,"name":def.name}));
                 }
-                if ui.button(self.tr("Remove")).clicked() {
+                if i18n::button(ui, lang, "Remove").clicked() {
                     self.run("library.footprint.remove", json!({"name":def.name}));
                 }
             });
@@ -424,7 +427,7 @@ impl App {
     fn library_editor(&mut self, ui: &mut egui::Ui) {
         let lang = self.preferences.language;
         let Some(mut draft) = self.library.editor.draft.take() else {
-            ui.heading(self.tr("Library editor"));
+            i18n::heading(ui, lang, "Library editor");
             i18n::wrapped_label(
                 ui,
                 lang,
@@ -440,7 +443,7 @@ impl App {
         );
         match &mut draft {
             Draft::Symbol(def) => {
-                ui.heading(self.tr("Symbol editor"));
+                i18n::heading(ui, lang, "Symbol editor");
                 text(ui, lang, "Name", &mut def.name);
                 text(ui, lang, "Reference prefix", &mut def.reference);
                 text(ui, lang, "Default value", &mut def.value);
@@ -452,21 +455,14 @@ impl App {
                 }
                 if !def.unsupported.is_empty() {
                     let features = def.unsupported.join(", ");
-                    ui.label(i18n::tf(
-                        lang,
-                        "Preserved unsupported features: {}",
-                        &[&features],
-                    ));
+                    i18n::label_fmt(ui, lang, "Preserved unsupported features: {}", &[&features]);
                 }
-                if ui
-                    .button(i18n::t(lang, "Save symbol to project library"))
-                    .clicked()
-                {
+                if i18n::button(ui, lang, "Save symbol to project library").clicked() {
                     save = Some(("library.symbol.upsert", json!({"definition":def})));
                 }
                 ui.separator();
-                ui.heading(i18n::t(lang, "Pins"));
-                if ui.button(i18n::t(lang, "Duplicate preview unit")).clicked() {
+                i18n::heading(ui, lang, "Pins");
+                if i18n::button(ui, lang, "Duplicate preview unit").clicked() {
                     let unit = def
                         .pins
                         .iter()
@@ -509,7 +505,7 @@ impl App {
                         self.library.preview_unit = unit;
                     }
                 }
-                if ui.button(i18n::t(lang, "Add pin")).clicked() && def.pins.len() < 64 {
+                if i18n::button(ui, lang, "Add pin").clicked() && def.pins.len() < 64 {
                     let mut n = 1;
                     while def.pins.iter().any(|p| p.number == n.to_string()) {
                         n += 1;
@@ -524,9 +520,13 @@ impl App {
                 let mut remove = None;
                 for (i, pin) in def.pins.iter_mut().enumerate().take(64) {
                     ui.push_id(i, |ui| {
+                        let pin_num = pin.number.clone();
                         let u_s = pin.unit.to_string();
-                        ui.collapsing(
-                            i18n::tf(lang, "Pin {} · unit {}", &[&pin.number, &u_s]),
+                        i18n::collapsing_fmt(
+                            ui,
+                            lang,
+                            "Pin {} · unit {}",
+                            &[&pin_num, &u_s],
                             |ui| {
                                 text(ui, lang, "Number", &mut pin.number);
                                 text(ui, lang, "Name", &mut pin.name);
@@ -560,7 +560,7 @@ impl App {
                                             );
                                         }
                                     });
-                                if ui.button(i18n::t(lang, "Delete pin")).clicked() {
+                                if i18n::button(ui, lang, "Delete pin").clicked() {
                                     remove = Some(i);
                                 }
                             },
@@ -571,7 +571,7 @@ impl App {
                     def.pins.remove(i);
                 }
                 ui.separator();
-                ui.heading(i18n::t(lang, "Drawing"));
+                i18n::heading(ui, lang, "Drawing");
                 if let Some(primitive) = add_graphic(ui, lang, "") {
                     def.graphics.push(UnitGraphic {
                         unit: self.library.preview_unit.max(1),
@@ -584,8 +584,11 @@ impl App {
                     ui.push_id(("symbol-graphic", i), |ui| {
                         let i_s = (i + 1).to_string();
                         let u_s = g.unit.to_string();
-                        ui.collapsing(
-                            i18n::tf(lang, "Graphic {} · unit {}", &[&i_s, &u_s]),
+                        i18n::collapsing_fmt(
+                            ui,
+                            lang,
+                            "Graphic {} · unit {}",
+                            &[&i_s, &u_s],
                             |ui| {
                                 ui.add(
                                     egui::DragValue::new(&mut g.unit)
@@ -593,7 +596,7 @@ impl App {
                                         .prefix(i18n::t(lang, "Unit (0 shared) ")),
                                 );
                                 graphic(ui, lang, &mut g.primitive);
-                                if ui.button(i18n::t(lang, "Delete graphic")).clicked() {
+                                if i18n::button(ui, lang, "Delete graphic").clicked() {
                                     remove = Some(i);
                                 }
                             },
@@ -605,7 +608,7 @@ impl App {
                 }
             }
             Draft::Footprint(def) => {
-                ui.heading(i18n::t(lang, "Footprint editor"));
+                i18n::heading(ui, lang, "Footprint editor");
                 text(ui, lang, "Name", &mut def.name);
                 text(ui, lang, "Description", &mut def.description);
                 self.library_preview(ui, None, Some(def));
@@ -615,15 +618,12 @@ impl App {
                 if let Err(e) = pcbcraft_doc::validate_footprint_support(def) {
                     ui.label(e);
                 }
-                if ui
-                    .button(i18n::t(lang, "Save footprint to project library"))
-                    .clicked()
-                {
+                if i18n::button(ui, lang, "Save footprint to project library").clicked() {
                     save = Some(("library.footprint.upsert", json!({"definition":def})));
                 }
                 ui.separator();
-                ui.heading(i18n::t(lang, "Pads"));
-                if ui.button(i18n::t(lang, "Add pad")).clicked() && def.pads.len() < 64 {
+                i18n::heading(ui, lang, "Pads");
+                if i18n::button(ui, lang, "Add pad").clicked() && def.pads.len() < 64 {
                     let mut n = 1;
                     while def.pads.iter().any(|p| p.number == n.to_string()) {
                         n += 1;
@@ -633,8 +633,13 @@ impl App {
                 let mut remove = None;
                 for (i, pad) in def.pads.iter_mut().enumerate().take(64) {
                     ui.push_id(("pad", i), |ui| {
-                        ui.collapsing(
-                            i18n::tf(lang, "Pad {} · {}", &[&pad.number, &pad.pad_type]),
+                        let pad_num = pad.number.clone();
+                        let pad_type = pad.pad_type.clone();
+                        i18n::collapsing_fmt(
+                            ui,
+                            lang,
+                            "Pad {} · {}",
+                            &[&pad_num, &pad_type],
                             |ui| {
                                 text(ui, lang, "Number", &mut pad.number);
                                 point(ui, lang, "Position", &mut pad.position);
@@ -644,15 +649,19 @@ impl App {
                                 egui::ComboBox::from_id_salt("pad-type")
                                     .selected_text(&pad.pad_type)
                                     .show_ui(ui, |ui| {
-                                        ui.selectable_value(
+                                        i18n::selectable_value(
+                                            ui,
+                                            lang,
                                             &mut pad.pad_type,
                                             "smd".into(),
-                                            i18n::t(lang, "Front SMD"),
+                                            "Front SMD",
                                         );
-                                        ui.selectable_value(
+                                        i18n::selectable_value(
+                                            ui,
+                                            lang,
                                             &mut pad.pad_type,
                                             "thru_hole".into(),
-                                            i18n::t(lang, "Plated through-hole"),
+                                            "Plated through-hole",
                                         );
                                     });
                                 if before != pad.pad_type {
@@ -701,8 +710,8 @@ impl App {
                                     point(ui, lang, "Drill offset", &mut drill.offset);
                                 }
                                 let layers = pad.layers.join(", ");
-                                ui.label(i18n::tf(lang, "Layers: {}", &[&layers]));
-                                if ui.button(i18n::t(lang, "Delete pad")).clicked() {
+                                i18n::label_fmt(ui, lang, "Layers: {}", &[&layers]);
+                                if i18n::button(ui, lang, "Delete pad").clicked() {
                                     remove = Some(i);
                                 }
                             },
@@ -713,7 +722,7 @@ impl App {
                     def.pads.remove(i);
                 }
                 ui.separator();
-                ui.heading(i18n::t(lang, "Drawing"));
+                i18n::heading(ui, lang, "Drawing");
                 if let Some(g) = add_graphic(ui, lang, "F.SilkS") {
                     def.graphics.push(g);
                 }
@@ -721,9 +730,9 @@ impl App {
                 for (i, g) in def.graphics.iter_mut().enumerate().take(256) {
                     ui.push_id(("footprint-graphic", i), |ui| {
                         let i_s = (i + 1).to_string();
-                        ui.collapsing(i18n::tf(lang, "Graphic {}", &[&i_s]), |ui| {
+                        i18n::collapsing_fmt(ui, lang, "Graphic {}", &[&i_s], |ui| {
                             graphic(ui, lang, g);
-                            if ui.button(i18n::t(lang, "Delete graphic")).clicked() {
+                            if i18n::button(ui, lang, "Delete graphic").clicked() {
                                 remove = Some(i);
                             }
                         });

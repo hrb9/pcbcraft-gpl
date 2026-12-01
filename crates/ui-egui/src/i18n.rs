@@ -406,9 +406,8 @@ pub fn t(lang: Lang, key: &'static str) -> String {
     }
 }
 
-/// Substitutes `{}` placeholders sequentially in the logical translation, then applies visual RTL
-/// reordering once when `lang.is_rtl()`.
-pub fn tf(lang: Lang, key: &'static str, args: &[&str]) -> String {
+/// Substitutes `{}` placeholders sequentially in the logical translation.
+pub fn tf_logical(lang: Lang, key: &'static str, args: &[&str]) -> String {
     let mut out = String::new();
     let mut iter = args.iter();
     let mut parts = t_logical(lang, key).split("{}").peekable();
@@ -418,19 +417,242 @@ pub fn tf(lang: Lang, key: &'static str, args: &[&str]) -> String {
             out.push_str(iter.next().copied().unwrap_or_default());
         }
     }
+    out
+}
+
+/// Substitutes `{}` placeholders sequentially in the logical translation, then applies visual RTL
+/// reordering once when `lang.is_rtl()`.
+pub fn tf(lang: Lang, key: &'static str, args: &[&str]) -> String {
+    let out = tf_logical(lang, key, args);
     if lang.is_rtl() { visual_rtl(&out) } else { out }
+}
+
+/// Sets `r`'s AccessKit label to logical `label` without altering its visual display text.
+pub fn a11y_label(r: egui::Response, typ: egui::WidgetType, label: &str) -> egui::Response {
+    r.widget_info(|| egui::WidgetInfo::labeled(typ, r.enabled(), label));
+    r
+}
+
+/// Sets `r`'s AccessKit label and selection state to logical `label`.
+pub fn a11y_label_selected(
+    r: egui::Response,
+    typ: egui::WidgetType,
+    selected: bool,
+    label: &str,
+) -> egui::Response {
+    r.widget_info(|| egui::WidgetInfo::selected(typ, r.enabled(), selected, label));
+    r
 }
 
 /// Renders a wrapping label that breaks logical text before visually reordering each display row.
 pub fn wrapped_label(ui: &mut egui::Ui, lang: Lang, key: &'static str) {
     let logical = t_logical(lang, key);
     if !lang.is_rtl() {
-        ui.label(logical);
+        a11y_label(ui.label(logical), egui::WidgetType::Label, logical);
         return;
     }
     let font_id = egui::TextStyle::Body.resolve(ui.style());
     let shown = wrapped_visual_lines(ui.ctx(), true, logical, font_id, ui.available_width());
-    ui.add(egui::Label::new(shown).extend());
+    a11y_label(
+        ui.add(egui::Label::new(shown).extend()),
+        egui::WidgetType::Label,
+        logical,
+    );
+}
+
+pub fn button(ui: &mut egui::Ui, lang: Lang, key: &'static str) -> egui::Response {
+    a11y_label(
+        ui.button(t(lang, key)),
+        egui::WidgetType::Button,
+        t_logical(lang, key),
+    )
+}
+
+pub fn button_fmt(
+    ui: &mut egui::Ui,
+    lang: Lang,
+    key: &'static str,
+    args: &[&str],
+) -> egui::Response {
+    a11y_label(
+        ui.button(tf(lang, key, args)),
+        egui::WidgetType::Button,
+        &tf_logical(lang, key, args),
+    )
+}
+
+pub fn add_button(
+    ui: &mut egui::Ui,
+    lang: Lang,
+    enabled: bool,
+    key: &'static str,
+) -> egui::Response {
+    a11y_label(
+        ui.add_enabled(enabled, egui::Button::new(t(lang, key))),
+        egui::WidgetType::Button,
+        t_logical(lang, key),
+    )
+}
+
+pub fn add_button_fmt(
+    ui: &mut egui::Ui,
+    lang: Lang,
+    enabled: bool,
+    key: &'static str,
+    args: &[&str],
+) -> egui::Response {
+    a11y_label(
+        ui.add_enabled(enabled, egui::Button::new(tf(lang, key, args))),
+        egui::WidgetType::Button,
+        &tf_logical(lang, key, args),
+    )
+}
+
+pub fn label(ui: &mut egui::Ui, lang: Lang, key: &'static str) -> egui::Response {
+    a11y_label(
+        ui.label(t(lang, key)),
+        egui::WidgetType::Label,
+        t_logical(lang, key),
+    )
+}
+
+pub fn label_fmt(
+    ui: &mut egui::Ui,
+    lang: Lang,
+    key: &'static str,
+    args: &[&str],
+) -> egui::Response {
+    a11y_label(
+        ui.label(tf(lang, key, args)),
+        egui::WidgetType::Label,
+        &tf_logical(lang, key, args),
+    )
+}
+
+pub fn rich_label(
+    ui: &mut egui::Ui,
+    lang: Lang,
+    key: &'static str,
+    style: impl FnOnce(egui::RichText) -> egui::RichText,
+) -> egui::Response {
+    a11y_label(
+        ui.label(style(egui::RichText::new(t(lang, key)))),
+        egui::WidgetType::Label,
+        t_logical(lang, key),
+    )
+}
+
+pub fn rich_label_fmt(
+    ui: &mut egui::Ui,
+    lang: Lang,
+    key: &'static str,
+    args: &[&str],
+    style: impl FnOnce(egui::RichText) -> egui::RichText,
+) -> egui::Response {
+    a11y_label(
+        ui.label(style(egui::RichText::new(tf(lang, key, args)))),
+        egui::WidgetType::Label,
+        &tf_logical(lang, key, args),
+    )
+}
+
+pub fn heading(ui: &mut egui::Ui, lang: Lang, key: &'static str) -> egui::Response {
+    a11y_label(
+        ui.heading(t(lang, key)),
+        egui::WidgetType::Label,
+        t_logical(lang, key),
+    )
+}
+
+pub fn checkbox(
+    ui: &mut egui::Ui,
+    lang: Lang,
+    checked: &mut bool,
+    key: &'static str,
+) -> egui::Response {
+    a11y_label(
+        ui.checkbox(checked, t(lang, key)),
+        egui::WidgetType::Checkbox,
+        t_logical(lang, key),
+    )
+}
+
+pub fn selectable_label(
+    ui: &mut egui::Ui,
+    lang: Lang,
+    selected: bool,
+    key: &'static str,
+) -> egui::Response {
+    a11y_label_selected(
+        ui.selectable_label(selected, t(lang, key)),
+        egui::WidgetType::SelectableLabel,
+        selected,
+        t_logical(lang, key),
+    )
+}
+
+pub fn selectable_value<V: PartialEq>(
+    ui: &mut egui::Ui,
+    lang: Lang,
+    current: &mut V,
+    selected: V,
+    key: &'static str,
+) -> egui::Response {
+    let is_selected = *current == selected;
+    a11y_label_selected(
+        ui.selectable_value(current, selected, t(lang, key)),
+        egui::WidgetType::SelectableLabel,
+        is_selected,
+        t_logical(lang, key),
+    )
+}
+
+pub fn selectable_value_fmt<V: PartialEq>(
+    ui: &mut egui::Ui,
+    lang: Lang,
+    current: &mut V,
+    selected: V,
+    key: &'static str,
+    args: &[&str],
+) -> egui::Response {
+    let is_selected = *current == selected;
+    a11y_label_selected(
+        ui.selectable_value(current, selected, tf(lang, key, args)),
+        egui::WidgetType::SelectableLabel,
+        is_selected,
+        &tf_logical(lang, key, args),
+    )
+}
+
+pub fn collapsing<R>(
+    ui: &mut egui::Ui,
+    lang: Lang,
+    key: &'static str,
+    add_contents: impl FnOnce(&mut egui::Ui) -> R,
+) -> egui::CollapsingResponse<R> {
+    let mut res = ui.collapsing(t(lang, key), add_contents);
+    res.header_response = a11y_label(
+        res.header_response,
+        egui::WidgetType::Button,
+        t_logical(lang, key),
+    );
+    res
+}
+
+pub fn collapsing_fmt<R>(
+    ui: &mut egui::Ui,
+    lang: Lang,
+    key: &'static str,
+    args: &[&str],
+    add_contents: impl FnOnce(&mut egui::Ui) -> R,
+) -> egui::CollapsingResponse<R> {
+    let mut res = ui.collapsing(tf(lang, key, args), add_contents);
+    res.header_response = a11y_label(
+        res.header_response,
+        egui::WidgetType::Button,
+        &tf_logical(lang, key, args),
+    );
+    res
 }
 
 fn hebrew(key: &str) -> Option<&'static str> {
@@ -472,7 +694,7 @@ fn hebrew(key: &str) -> Option<&'static str> {
         "2 copper layers · 1.6 mm" => "2 שכבות נחושת · 1.6 מ\"מ",
         "{} footprints · {} segments" => "{} עקבות · {} מקטעים",
         "One project. One window." => "פרויקט אחד. חלון אחד.",
-        "Scroll to zoom · middle-drag to pan" => "גלילה לזום · גרירה אמצעית להזזה",
+        "Scroll to zoom · middle-drag to pan" => "גלילה לזום · גרירה בכפתור אמצעי להזזה",
         "Dark" => "כהה",
         "Light" => "בהיר",
         "Show grid" => "הצגת רשת",
@@ -554,7 +776,7 @@ fn hebrew(key: &str) -> Option<&'static str> {
         }
         "Start" => "התחלה",
         "End" => "סיום",
-        "Stroke" => "עובי קו",
+        "Stroke" => "עובי קו מתאר",
         "Layer" => "שכבה",
         "Fill" => "מילוי",
         "Center" => "מרכז",
@@ -581,7 +803,7 @@ fn hebrew(key: &str) -> Option<&'static str> {
         "New footprint" => "עקבה חדשה",
         "Editable project library" => "ספריית פרויקט ניתנת לעריכה",
         "Saved definitions live in this project. Placed components retain their embedded copies." => {
-            "הגדרות שמורות נשמרות בפרויקט זה. רכיבים שהוצבו שומרים על העותקים המוטמעים שלהם."
+            "הגדרות שמורות נמצאות בפרויקט זה. רכיבים שהוצבו שומרים על העותקים המוטמעים שלהם."
         }
         "Collection file" => "קובץ אוסף",
         "Save library" => "שמירת ספרייה",
@@ -858,5 +1080,43 @@ mod tests {
         );
         let first_row = wrapped.lines().next().unwrap_or_default();
         assert!(first_row.contains("הגדרות"), "got {wrapped:?}");
+    }
+
+    #[test]
+    fn no_bare_visual_rtl_widgets_bypass_logical_a11y_helpers() -> Result<(), String> {
+        let src_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let forbidden = [
+            "ui.button(self.tr",
+            "ui.button(i18n::t",
+            "ui.label(self.tr",
+            "ui.label(i18n::t",
+            "ui.heading(self.tr",
+            "ui.heading(i18n::t",
+            "Button::new(self.tr",
+            "Button::new(i18n::t",
+            "RichText::new(self.tr",
+            "RichText::new(i18n::t",
+        ];
+        for entry in std::fs::read_dir(&src_dir).map_err(|e| e.to_string())? {
+            let path = entry.map_err(|e| e.to_string())?.path();
+            if path.extension().and_then(|e| e.to_str()) != Some("rs")
+                || path.file_name().and_then(|n| n.to_str()) == Some("i18n.rs")
+            {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+            for (idx, line) in text.lines().enumerate() {
+                for pat in forbidden {
+                    assert!(
+                        !line.contains(pat),
+                        "{}:{}: use i18n logical-a11y widget helpers instead of bare `{pat}`: {}",
+                        path.display(),
+                        idx + 1,
+                        line.trim()
+                    );
+                }
+            }
+        }
+        Ok(())
     }
 }

@@ -604,16 +604,17 @@ impl App {
                     ui.label(egui::RichText::new("*").color(self.accent()));
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button(self.tr("Appearance")).clicked() {
+                    let lang = self.preferences.language;
+                    if i18n::button(ui, lang, "Appearance").clicked() {
                         self.appearance = !self.appearance;
                     }
-                    if ui.button(self.tr("Save  Ctrl+S")).clicked() {
+                    if i18n::button(ui, lang, "Save  Ctrl+S").clicked() {
                         self.tool_call("save", json!({"path":self.path}));
                     }
-                    if ui.button(self.tr("Redo")).clicked() {
+                    if i18n::button(ui, lang, "Redo").clicked() {
                         self.tool_call("redo", json!({}));
                     }
-                    if ui.button(self.tr("Undo")).clicked() {
+                    if i18n::button(ui, lang, "Undo").clicked() {
                         self.tool_call("undo", json!({}));
                     }
                     ui.label(
@@ -667,32 +668,39 @@ impl App {
                         self.change_tab(tab);
                     }
                 }
-                ui.add_enabled(false, egui::Button::new(self.tr("3D Board")))
+                let lang = self.preferences.language;
+                i18n::add_button(ui, lang, false, "3D Board")
                     .on_hover_text(self.tr("A real Rust 3D viewer is planned."));
             });
+            let lang = self.preferences.language;
             ui.horizontal(|ui| {
                 ui.add_space(12.0);
-                if ui
-                    .selectable_label(matches!(self.tool, Tool::Select), self.tr("Select  Esc"))
-                    .clicked()
+                if i18n::selectable_label(
+                    ui,
+                    lang,
+                    matches!(self.tool, Tool::Select),
+                    "Select  Esc",
+                )
+                .clicked()
                 {
                     self.tool = Tool::Select;
                 }
                 match self.tab {
                     Tab::Schematic => {
-                        if ui.button(self.tr("Add symbol  A")).clicked() {
+                        if i18n::button(ui, lang, "Add symbol  A").clicked() {
                             self.palette = !self.palette;
                         }
-                        if ui
-                            .selectable_label(
-                                matches!(self.tool, Tool::Wire(_)),
-                                self.tr("Wire  W"),
-                            )
-                            .clicked()
+                        if i18n::selectable_label(
+                            ui,
+                            lang,
+                            matches!(self.tool, Tool::Wire(_)),
+                            "Wire  W",
+                        )
+                        .clicked()
                         {
                             self.tool = Tool::Wire(None);
                         }
-                        if ui.button(self.tr("Sync to PCB >")).clicked() {
+                        if i18n::button(ui, lang, "Sync to PCB >").clicked() {
                             self.run("board.sync", json!({}));
                             self.change_tab(Tab::Pcb);
                         }
@@ -713,40 +721,42 @@ impl App {
                                     "B.Cu",
                                 );
                             });
-                        if ui
-                            .selectable_label(
-                                matches!(self.tool, Tool::Route(_)),
-                                self.tr("Route  X"),
-                            )
-                            .clicked()
+                        if i18n::selectable_label(
+                            ui,
+                            lang,
+                            matches!(self.tool, Tool::Route(_)),
+                            "Route  X",
+                        )
+                        .clicked()
                         {
                             self.tool = Tool::Route(None);
                         }
-                        if ui.button(self.tr("Sync schematic")).clicked() {
+                        if i18n::button(ui, lang, "Sync schematic").clicked() {
                             self.run("board.sync", json!({}));
                         }
-                        if ui
-                            .selectable_label(
-                                matches!(self.tool, Tool::Cutout),
-                                self.tr("Circular cutout"),
-                            )
-                            .clicked()
+                        if i18n::selectable_label(
+                            ui,
+                            lang,
+                            matches!(self.tool, Tool::Cutout),
+                            "Circular cutout",
+                        )
+                        .clicked()
                         {
                             self.tool = Tool::Cutout;
                         }
                     }
                     _ => {}
                 }
-                if ui.button(self.tr("Move  M")).clicked() {
+                if i18n::button(ui, lang, "Move  M").clicked() {
                     self.tool = Tool::Move;
                 }
-                if ui.button(self.tr("Rotate  R")).clicked() {
+                if i18n::button(ui, lang, "Rotate  R").clicked() {
                     self.rotate();
                 }
-                if ui.button(self.tr("Fit")).clicked() {
+                if i18n::button(ui, lang, "Fit").clicked() {
                     self.fit();
                 }
-                if ui.button(self.tr("Commands  Ctrl+K")).clicked() {
+                if i18n::button(ui, lang, "Commands  Ctrl+K").clicked() {
                     self.command_open = !self.command_open;
                 }
             });
@@ -793,22 +803,20 @@ impl App {
             .default_size(210.0)
             .min_size(170.0)
             .show(ui, |ui| {
+                let lang = self.preferences.language;
+                let muted = self.muted();
                 ui.add_space(12.0);
-                ui.label(
-                    egui::RichText::new(self.tr("PROJECT"))
-                        .size(10.0)
-                        .color(self.muted()),
-                );
+                i18n::rich_label(ui, lang, "PROJECT", |r| r.size(10.0).color(muted));
                 ui.label(egui::RichText::new(&self.project.name).strong());
                 ui.add_space(12.0);
                 if self.palette {
-                    ui.label(egui::RichText::new(self.tr("Add symbol")).strong());
-                    if ui.button(self.tr("Browse KiCad libraries →")).clicked() {
+                    i18n::rich_label(ui, lang, "Add symbol", |r| r.strong());
+                    if i18n::button(ui, lang, "Browse KiCad libraries →").clicked() {
                         self.change_tab(Tab::Libraries);
                         self.palette = false;
                     }
                     for t in TEMPLATES {
-                        if ui.button(self.tr(t.label)).clicked() {
+                        if i18n::button(ui, lang, t.label).clicked() {
                             self.change_tab(Tab::Schematic);
                             self.tool = Tool::Place(t.kind.into());
                             self.palette = false;
@@ -816,11 +824,7 @@ impl App {
                     }
                     ui.separator();
                 }
-                ui.label(
-                    egui::RichText::new(self.tr("COMPONENTS"))
-                        .size(10.0)
-                        .color(self.muted()),
-                );
+                i18n::rich_label(ui, lang, "COMPONENTS", |r| r.size(10.0).color(muted));
                 for c in self.project.components.clone() {
                     let id = if self.tab == Tab::Pcb {
                         self.project
@@ -844,18 +848,12 @@ impl App {
                     }
                 }
                 if self.project.components.is_empty() {
-                    ui.label(
-                        egui::RichText::new(self.tr("Press A to place your first symbol"))
-                            .small()
-                            .color(self.muted()),
-                    );
+                    i18n::rich_label(ui, lang, "Press A to place your first symbol", |r| {
+                        r.small().color(muted)
+                    });
                 }
                 ui.add_space(20.0);
-                ui.label(
-                    egui::RichText::new(self.tr("NETS"))
-                        .size(10.0)
-                        .color(self.muted()),
-                );
+                i18n::rich_label(ui, lang, "NETS", |r| r.size(10.0).color(muted));
                 for net in &self.project.nets {
                     ui.horizontal(|ui| {
                         ui.label(egui::RichText::new("*").color(self.accent()));
@@ -863,30 +861,27 @@ impl App {
                     });
                 }
                 ui.add_space(20.0);
-                ui.label(
-                    egui::RichText::new(self.tr("BOARD"))
-                        .size(10.0)
-                        .color(self.muted()),
-                );
+                i18n::rich_label(ui, lang, "BOARD", |r| r.size(10.0).color(muted));
                 let bw = self.project.board.width.to_string();
                 let bh = self.project.board.height.to_string();
-                ui.label(self.trf("{} × {} mm", &[&bw, &bh]));
-                ui.label(self.tr("2 copper layers · 1.6 mm"));
+                i18n::label_fmt(ui, lang, "{} × {} mm", &[&bw, &bh]);
+                i18n::label(ui, lang, "2 copper layers · 1.6 mm");
                 let fp_count = self.project.board.footprints.len().to_string();
                 let tr_count = self.project.board.tracks.len().to_string();
-                ui.label(self.trf("{} footprints · {} segments", &[&fp_count, &tr_count]));
+                i18n::label_fmt(
+                    ui,
+                    lang,
+                    "{} footprints · {} segments",
+                    &[&fp_count, &tr_count],
+                );
                 ui.add_space(20.0);
                 ui.separator();
-                ui.label(
-                    egui::RichText::new(self.tr("One project. One window."))
-                        .small()
-                        .color(self.muted()),
-                );
-                ui.label(
-                    egui::RichText::new(self.tr("Scroll to zoom · middle-drag to pan"))
-                        .small()
-                        .color(self.muted()),
-                );
+                i18n::rich_label(ui, lang, "One project. One window.", |r| {
+                    r.small().color(muted)
+                });
+                i18n::rich_label(ui, lang, "Scroll to zoom · middle-drag to pan", |r| {
+                    r.small().color(muted)
+                });
             });
     }
     fn inspector(&mut self, ui: &mut egui::Ui) {
@@ -895,21 +890,26 @@ impl App {
             .min_size(220.0)
             .show(ui, |ui| {
                 let lang = self.preferences.language;
+                let muted = self.muted();
                 ui.add_space(12.0);
                 if self.appearance {
-                    ui.heading(i18n::t(lang, "Appearance"));
+                    i18n::heading(ui, lang, "Appearance");
                     ui.add_space(12.0);
-                    let dark_label = i18n::t(lang, "Dark");
-                    let light_label = i18n::t(lang, "Light");
                     ui.horizontal(|ui| {
-                        ui.selectable_value(&mut self.preferences.dark, true, dark_label);
-                        ui.selectable_value(&mut self.preferences.dark, false, light_label);
+                        i18n::selectable_value(ui, lang, &mut self.preferences.dark, true, "Dark");
+                        i18n::selectable_value(
+                            ui,
+                            lang,
+                            &mut self.preferences.dark,
+                            false,
+                            "Light",
+                        );
                     });
-                    ui.checkbox(&mut self.preferences.grid, i18n::t(lang, "Show grid"));
-                    ui.label(i18n::t(lang, "Accent color"));
+                    i18n::checkbox(ui, lang, &mut self.preferences.grid, "Show grid");
+                    i18n::label(ui, lang, "Accent color");
                     ui.color_edit_button_srgb(&mut self.preferences.accent);
                     ui.add_space(10.0);
-                    ui.label(i18n::t(lang, "Language"));
+                    i18n::label(ui, lang, "Language");
                     ui.horizontal(|ui| {
                         let before = self.preferences.language;
                         for choice in i18n::Lang::ALL {
@@ -930,11 +930,7 @@ impl App {
                     i18n::wrapped_label(ui, self.preferences.language, "Appearance is saved automatically.");
                     return;
                 }
-                ui.label(
-                    egui::RichText::new(i18n::t(lang, "PROPERTIES"))
-                        .size(10.0)
-                        .color(self.muted()),
-                );
+                i18n::rich_label(ui, lang, "PROPERTIES", |r| r.size(10.0).color(muted));
                 if let Some(id) = self.selected {
                     let c = self.project.component(id).cloned().or_else(|| {
                         self.project
@@ -954,10 +950,13 @@ impl App {
                                         std::iter::once(1).chain(c.units.iter().map(|u| u.unit))
                                     {
                                         let u_s = unit.to_string();
-                                        ui.selectable_value(
+                                        i18n::selectable_value_fmt(
+                                            ui,
+                                            lang,
                                             &mut self.selected_unit,
                                             unit,
-                                            i18n::tf(lang, "Unit {}", &[&u_s]),
+                                            "Unit {}",
+                                            &[&u_s],
                                         );
                                     }
                                 });
@@ -967,26 +966,24 @@ impl App {
                         }
                         ui.label(&c.kind);
                         let id_s = id.to_string();
-                        ui.label(
-                            egui::RichText::new(self.trf("Stable ID {}", &[&id_s]))
-                                .small()
-                                .color(self.muted()),
-                        );
+                        i18n::rich_label_fmt(ui, lang, "Stable ID {}", &[&id_s], |r| {
+                            r.small().color(muted)
+                        });
                         ui.add_space(10.0);
-                        ui.label(self.tr("Value"));
+                        i18n::label(ui, lang, "Value");
                         ui.text_edit_singleline(&mut self.value);
-                        if ui.button(self.tr("Apply value")).clicked() {
+                        if i18n::button(ui, lang, "Apply value").clicked() {
                             self.run("component.value", json!({"id":c.id,"value":self.value}));
                         }
                         ui.add_space(12.0);
-                        ui.label(self.tr("Position · mm"));
+                        i18n::label(ui, lang, "Position · mm");
                         ui.horizontal(|ui| {
                             ui.label("X");
                             ui.add(egui::DragValue::new(&mut self.x).speed(0.1));
                             ui.label("Y");
                             ui.add(egui::DragValue::new(&mut self.y).speed(0.1));
                         });
-                        if ui.button(self.tr("Apply position")).clicked() {
+                        if i18n::button(ui, lang, "Apply position").clicked() {
                             let mut params = json!({"id":id,"position":{"x":self.x,"y":self.y}});
                             if self.project.component(id).is_some() {
                                 params["unit"] = json!(self.selected_unit);
@@ -1000,22 +997,17 @@ impl App {
                                 params,
                             );
                         }
-                        if ui.button(self.tr("Rotate 90°  R")).clicked() {
+                        if i18n::button(ui, lang, "Rotate 90°  R").clicked() {
                             self.rotate();
                         }
-                        ui.label(
-                            c.library_footprint
-                                .as_ref()
-                                .map(|f| self.trf("Footprint: {}", &[&f.definition.name]))
-                                .unwrap_or_else(|| {
-                                    if c.library_symbol.is_some() {
-                                        self.tr("Footprint: unassigned")
-                                    } else {
-                                        self.tr("Footprint: starter package")
-                                    }
-                                }),
-                        );
-                        if ui.button(self.tr("Assign footprint in Libraries →")).clicked() {
+                        if let Some(f) = c.library_footprint.as_ref() {
+                            i18n::label_fmt(ui, lang, "Footprint: {}", &[&f.definition.name]);
+                        } else if c.library_symbol.is_some() {
+                            i18n::label(ui, lang, "Footprint: unassigned");
+                        } else {
+                            i18n::label(ui, lang, "Footprint: starter package");
+                        }
+                        if i18n::button(ui, lang, "Assign footprint in Libraries →").clicked() {
                             self.change_tab(Tab::Libraries);
                             self.library.kind = true;
                             self.library.pending = None;
@@ -1025,7 +1017,7 @@ impl App {
                             self.library.query.clear();
                         }
                         ui.add_space(12.0);
-                        ui.label(self.tr("Pin / net"));
+                        i18n::label(ui, lang, "Pin / net");
                         let unassigned = self.tr("unassigned");
                         for pin in &c.pins {
                             ui.label(format!(
@@ -1037,29 +1029,25 @@ impl App {
                             ));
                         }
                     } else {
-                        ui.heading(self.tr("Selected object"));
+                        i18n::heading(ui, lang, "Selected object");
                         let id_s = id.to_string();
-                        ui.label(self.trf("Stable ID {}", &[&id_s]));
+                        i18n::label_fmt(ui, lang, "Stable ID {}", &[&id_s]);
                     }
                     ui.add_space(10.0);
-                    if ui.button(self.tr("Delete  Del")).clicked() {
+                    if i18n::button(ui, lang, "Delete  Del").clicked() {
                         self.run("object.delete", json!({"id":id}));
                         self.select(None);
                     }
                     ui.separator();
                 } else {
-                    ui.heading(self.tr("Project settings"));
+                    i18n::heading(ui, lang, "Project settings");
                     i18n::wrapped_label(ui, self.preferences.language, "Select an item to inspect and edit it.");
                     ui.add_space(12.0);
                 }
-                ui.label(
-                    egui::RichText::new(self.tr("BOARD GEOMETRY"))
-                        .size(10.0)
-                        .color(self.muted()),
-                );
+                i18n::rich_label(ui, lang, "BOARD GEOMETRY", |r| r.size(10.0).color(muted));
                 let mm_suffix = self.tr(" mm");
                 ui.horizontal(|ui| {
-                    ui.label(self.tr("W"));
+                    i18n::label(ui, lang, "W");
                     ui.add(
                         egui::DragValue::new(&mut self.width)
                             .speed(0.5)
@@ -1067,21 +1055,21 @@ impl App {
                     );
                 });
                 ui.horizontal(|ui| {
-                    ui.label(self.tr("H"));
+                    i18n::label(ui, lang, "H");
                     ui.add(
                         egui::DragValue::new(&mut self.height)
                             .speed(0.5)
                             .suffix(mm_suffix.clone()),
                     );
                 });
-                if ui.button(self.tr("Apply board dimensions")).clicked() {
+                if i18n::button(ui, lang, "Apply board dimensions").clicked() {
                     self.run(
                         "board.resize",
                         json!({"width":self.width,"height":self.height}),
                     );
                 }
                 ui.horizontal(|ui| {
-                    ui.label(self.tr("Cutout radius"));
+                    i18n::label(ui, lang, "Cutout radius");
                     ui.add(
                         egui::DragValue::new(&mut self.cutout_radius)
                             .speed(0.1)
@@ -1089,11 +1077,7 @@ impl App {
                     );
                 });
                 ui.add_space(12.0);
-                ui.label(
-                    egui::RichText::new(self.tr("CHECKS"))
-                        .size(10.0)
-                        .color(self.muted()),
-                );
+                i18n::rich_label(ui, lang, "CHECKS", |r| r.size(10.0).color(muted));
                 let erc = self
                     .checks
                     .get("erc")
@@ -1108,68 +1092,58 @@ impl App {
                     .unwrap_or(0);
                 let erc_s = erc.to_string();
                 let drc_s = drc.to_string();
-                if ui
-                    .button(self.trf("{} electrical · {} board >", &[&erc_s, &drc_s]))
+                if i18n::button_fmt(ui, lang, "{} electrical · {} board >", &[&erc_s, &drc_s])
                     .clicked()
                 {
                     self.change_tab(Tab::Checks);
                 }
-                ui.label(
-                    egui::RichText::new(self.tr("Initial checks; full ERC/DRC is in development."))
-                        .small()
-                        .color(self.muted()),
-                );
+                i18n::rich_label(ui, lang, "Initial checks; full ERC/DRC is in development.", |r| {
+                    r.small().color(muted)
+                });
             });
     }
     fn footer(&mut self, ui: &mut egui::Ui) {
         egui::Panel::bottom("status").show(ui, |ui| {
+            let lang = self.preferences.language;
+            let muted = self.muted();
             ui.horizontal(|ui| {
-                ui.label(
-                    egui::RichText::new(&self.message)
-                        .small()
-                        .color(self.muted()),
-                );
+                ui.label(egui::RichText::new(&self.message).small().color(muted));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let rev_s = self.revision.to_string();
-                    ui.label(
-                        egui::RichText::new(self.trf("rev {}", &[&rev_s]))
-                            .small()
-                            .color(self.muted()),
-                    );
+                    i18n::rich_label_fmt(ui, lang, "rev {}", &[&rev_s], |r| r.small().color(muted));
                     if let Some(p) = self.cursor {
                         let px = format!("{:.2}", p.x);
                         let py = format!("{:.2}", p.y);
-                        ui.label(
-                            egui::RichText::new(self.trf("{}, {} mm", &[&px, &py]))
-                                .small()
-                                .color(self.muted()),
-                        );
+                        i18n::rich_label_fmt(ui, lang, "{}, {} mm", &[&px, &py], |r| {
+                            r.small().color(muted)
+                        });
                     }
                 });
             });
         });
         egui::Panel::bottom("files").show(ui, |ui| {
+            let lang = self.preferences.language;
             ui.horizontal(|ui| {
-                ui.label(self.tr("Project file"));
+                i18n::label(ui, lang, "Project file");
                 ui.add(egui::TextEdit::singleline(&mut self.path).desired_width(260.0));
-                if ui.button(self.tr("Open")).clicked() {
+                if i18n::button(ui, lang, "Open").clicked() {
                     self.tool_call("open", json!({"path":self.path}));
                 }
-                if ui.button(self.tr("Save")).clicked() {
+                if i18n::button(ui, lang, "Save").clicked() {
                     self.tool_call("save", json!({"path":self.path}));
                 }
-                if ui.button(self.tr("Export KiCad board")).clicked() {
+                if i18n::button(ui, lang, "Export KiCad board").clicked() {
                     let path = std::path::Path::new(&self.path)
                         .with_extension("kicad_pcb")
                         .to_string_lossy()
                         .into_owned();
                     self.tool_call("export", json!({"path":path,"format":"kicad_pcb"}));
                 }
-                if ui.button(self.tr("LED example")).clicked() {
+                if i18n::button(ui, lang, "LED example").clicked() {
                     self.tool_call("sample_design", json!({}));
                     self.fit();
                 }
-                if ui.button(self.tr("New project")).clicked() {
+                if i18n::button(ui, lang, "New project").clicked() {
                     self.tool_call("new_design", json!({}));
                     self.select(None);
                 }
@@ -1180,15 +1154,13 @@ impl App {
                 .resizable(true)
                 .default_size(130.0)
                 .show(ui, |ui| {
+                    let lang = self.preferences.language;
+                    let accent = self.accent();
                     ui.horizontal(|ui| {
-                        ui.label(
-                            egui::RichText::new(self.tr("ENGINE COMMAND"))
-                                .small()
-                                .color(self.accent()),
-                        );
+                        i18n::rich_label(ui, lang, "ENGINE COMMAND", |r| r.small().color(accent));
                         ui.text_edit_singleline(&mut self.command);
                         ui.add(egui::TextEdit::singleline(&mut self.params).desired_width(500.0));
-                        if ui.button(self.tr("Execute")).clicked() {
+                        if i18n::button(ui, lang, "Execute").clicked() {
                             match serde_json::from_str(&self.params) {
                                 Ok(v) => self.run(&self.command.clone(), v),
                                 Err(e) => self.message = e.to_string(),
@@ -1216,20 +1188,21 @@ impl App {
     }
     fn library(&mut self, ui: &mut egui::Ui) {
         self.library_workspaces(ui);
-        ui.collapsing(self.tr("Original starter symbols"), |ui| {
+        let lang = self.preferences.language;
+        i18n::collapsing(ui, lang, "Original starter symbols", |ui| {
             for t in TEMPLATES {
                 egui::Frame::group(ui.style())
                     .inner_margin(18.0)
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
                             ui.vertical(|ui| {
-                                ui.label(egui::RichText::new(self.tr(t.label)).size(18.0).strong());
-                                ui.label(self.trf("{} · {} · 2 pins", &[t.prefix, t.value]));
+                                i18n::rich_label(ui, lang, t.label, |r| r.size(18.0).strong());
+                                i18n::label_fmt(ui, lang, "{} · {} · 2 pins", &[t.prefix, t.value]);
                             });
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
                                 |ui| {
-                                    if ui.button(self.tr("Place in schematic >")).clicked() {
+                                    if i18n::button(ui, lang, "Place in schematic >").clicked() {
                                         self.change_tab(Tab::Schematic);
                                         self.tool = Tool::Place(t.kind.into());
                                     }
@@ -1242,23 +1215,24 @@ impl App {
         });
     }
     fn checks_view(&mut self, ui: &mut egui::Ui) {
+        let lang = self.preferences.language;
+        let accent = self.accent();
         ui.add_space(24.0);
-        ui.heading(self.tr("Design checks"));
+        i18n::heading(ui, lang, "Design checks");
         i18n::wrapped_label(
             ui,
-            self.preferences.language,
+            lang,
             "Select a finding to inspect its affected object in the editor.",
         );
         ui.add_space(16.0);
         let checks = self.checks.clone();
         for (key, label_key) in [("erc", "Electrical"), ("drc", "Board")] {
-            ui.label(egui::RichText::new(self.tr(label_key)).size(18.0).strong());
+            i18n::rich_label(ui, lang, label_key, |r| r.size(18.0).strong());
             if let Some(findings) = checks.get(key).and_then(Value::as_array) {
                 if findings.is_empty() {
-                    ui.label(
-                        egui::RichText::new(self.tr("No findings in the implemented checks"))
-                            .color(self.accent()),
-                    );
+                    i18n::rich_label(ui, lang, "No findings in the implemented checks", |r| {
+                        r.color(accent)
+                    });
                 }
                 let default_finding = self.tr("finding");
                 for f in findings {
@@ -1388,6 +1362,9 @@ fn is_sfnt(bytes: &[u8]) -> bool {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+const HEBREW_ALPHABET: &str = "אבגדהוזחטיךכלםמןנסעףפץצקרשת";
+
+#[cfg(not(target_arch = "wasm32"))]
 fn is_valid_font_data(font: &std::sync::Arc<egui::FontData>) -> bool {
     let bytes = font.font.as_ref();
     if bytes.is_empty() || !is_sfnt(bytes) {
@@ -1404,7 +1381,7 @@ fn is_valid_font_data(font: &std::sync::Arc<egui::FontData>) -> bool {
         let mut output = ctx.run_ui(egui::RawInput::default(), |_| {});
         output.textures_delta.clear();
         let font_id = egui::FontId::proportional(13.0);
-        ctx.fonts_mut(|f| f.has_glyphs(&font_id, "א"))
+        ctx.fonts_mut(|f| f.has_glyphs(&font_id, HEBREW_ALPHABET))
     }))
     .unwrap_or(false)
 }
@@ -1658,7 +1635,24 @@ mod tests {
         app.refresh();
         app.appearance = true;
         let ctx = egui::Context::default();
+        ctx.enable_accesskit();
         let output = frame(&ctx, &mut app, vec![], egui::Modifiers::NONE);
+        let accesskit_labels: Vec<String> = output
+            .platform_output
+            .accesskit_update
+            .as_ref()
+            .into_iter()
+            .flat_map(|u| u.nodes.iter())
+            .filter_map(|(_, node)| node.label().map(str::to_owned))
+            .collect();
+        assert!(
+            accesskit_labels.iter().any(|l| l == "הוספת סמל  A"),
+            "expected logical AccessKit label for Add symbol button, got {accesskit_labels:?}"
+        );
+        assert!(
+            !accesskit_labels.iter().any(|l| l == "A  סמל הוספת"),
+            "AccessKit label must stay logical, not visually reversed: {accesskit_labels:?}"
+        );
         let painted: String = output
             .shapes
             .iter()
