@@ -178,18 +178,29 @@ impl App {
             });
         }
         if !self.library.error.is_empty() {
-            let shown = self.tr(match self.library.error.as_str() {
+            let logical = match self.library.error.as_str() {
                 "Installed library browsing is available in the desktop build." => {
                     "Installed library browsing is available in the desktop build."
                 }
                 _ => "",
-            });
+            };
+            let shown = if logical.is_empty() {
+                String::new()
+            } else {
+                self.tr(logical)
+            };
             let err_text = if shown.is_empty() {
                 self.library.error.as_str()
             } else {
                 shown.as_str()
             };
-            ui.colored_label(Color32::from_rgb(237, 135, 113), err_text);
+            let a11y = if logical.is_empty() {
+                err_text
+            } else {
+                i18n::t_logical(lang, logical)
+            };
+            let response = ui.colored_label(Color32::from_rgb(237, 135, 113), err_text);
+            i18n::a11y_label(response, egui::WidgetType::Label, a11y);
         }
         let results = self.library.results.clone().unwrap_or(json!({}));
         if self

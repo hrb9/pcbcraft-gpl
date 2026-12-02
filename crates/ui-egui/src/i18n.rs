@@ -570,9 +570,11 @@ pub fn checkbox(
     checked: &mut bool,
     key: &'static str,
 ) -> egui::Response {
-    a11y_label(
-        ui.checkbox(checked, t(lang, key)),
+    let response = ui.checkbox(checked, t(lang, key));
+    a11y_label_selected(
+        response,
         egui::WidgetType::Checkbox,
+        *checked,
         t_logical(lang, key),
     )
 }

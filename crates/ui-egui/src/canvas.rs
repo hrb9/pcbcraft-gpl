@@ -547,7 +547,7 @@ impl App {
                         self.tool = Tool::Wire(Some(pin));
                     }
                 } else {
-                    self.message = "Wire endpoints must be symbol pins".into();
+                    self.set_status_raw("Wire endpoints must be symbol pins");
                 }
             }
             Tool::Route(start) => {
@@ -559,7 +559,7 @@ impl App {
                         self.tool = Tool::Route(Some((id, pad)));
                     }
                 } else {
-                    self.message = "Pick a pad to start or finish a route".into();
+                    self.set_status_raw("Pick a pad to start or finish a route");
                 }
             }
             Tool::Cutout => self.run(

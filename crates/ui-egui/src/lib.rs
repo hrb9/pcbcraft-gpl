@@ -85,6 +85,7 @@ pub struct App {
     drag_offset: Point,
     cursor: Option<Point>,
     message: String,
+    message_a11y: String,
     value: String,
     x: f64,
     y: f64,
@@ -198,6 +199,11 @@ impl App {
                 lang,
                 "Ready · A add · W wire · X route · M move · R rotate · E properties",
             ),
+            message_a11y: i18n::t_logical(
+                lang,
+                "Ready · A add · W wire · X route · M move · R rotate · E properties",
+            )
+            .to_owned(),
             value: String::new(),
             x: 0.0,
             y: 0.0,
@@ -221,6 +227,21 @@ impl App {
     fn trf(&self, key: &'static str, args: &[&str]) -> String {
         i18n::tf(self.preferences.language, key, args)
     }
+    fn set_status_t(&mut self, key: &'static str) {
+        let lang = self.preferences.language;
+        self.message = i18n::t(lang, key);
+        self.message_a11y = i18n::t_logical(lang, key).to_owned();
+    }
+    fn set_status_tf(&mut self, key: &'static str, args: &[&str]) {
+        let lang = self.preferences.language;
+        self.message = i18n::tf(lang, key, args);
+        self.message_a11y = i18n::tf_logical(lang, key, args);
+    }
+    fn set_status_raw(&mut self, text: impl Into<String>) {
+        let text = text.into();
+        self.message_a11y = text.clone();
+        self.message = text;
+    }
     fn ensure_fonts(&mut self, ctx: &egui::Context) {
         if self.fonts_ready {
             return;
@@ -232,13 +253,12 @@ impl App {
         #[cfg(has_hebrew_craft_font)]
         {
             const HEBREW_NAME: &str = "Noto Sans Hebrew";
-            let bytes = include_bytes!(env!("HEBREW_CRAFT_FONT_PATH"));
-            fonts.font_data.insert(
-                HEBREW_NAME.into(),
-                std::sync::Arc::new(egui::FontData::from_static(bytes)),
-            );
-            append_hebrew_fallback(&mut fonts, HEBREW_NAME);
-            added = true;
+            let bytes: &[u8] = include_bytes!(env!("HEBREW_CRAFT_FONT_PATH"));
+            if bytes.len() as u64 <= MAX_FONT_BYTES
+                && try_insert_validated_font(&mut fonts, HEBREW_NAME, bytes.to_vec())
+            {
+                added = true;
+            }
         }
 
         #[cfg(not(target_arch = "wasm32"))]
@@ -357,14 +377,14 @@ impl App {
             });
         match result {
             Ok(v) => {
-                self.message = self.trf("{} · committed", &[command]);
+                self.set_status_tf("{} · committed", &[command]);
                 if let Some(skipped) = v
                     .pointer("/result/unassigned_components")
                     .and_then(Value::as_array)
                     && !skipped.is_empty()
                 {
                     let count = skipped.len().to_string();
-                    self.message = self.trf(
+                    self.set_status_tf(
                         "{} library symbols need a footprint assignment in Libraries",
                         &[&count],
                     );
@@ -376,22 +396,20 @@ impl App {
                     self.selected = Some(id);
                 }
             }
-            Err(e) => self.message = e,
+            Err(e) => self.set_status_raw(e),
         }
         self.refresh();
     }
     fn tool_call(&mut self, name: &str, args: Value) -> bool {
         let result = pcbcraft_mcp::call_tool(&self.session, name, &args);
         let success = result.get("isError").and_then(Value::as_bool) != Some(true);
-        self.message = if success {
-            self.trf("{} · complete", &[name])
+        if success {
+            self.set_status_tf("{} · complete", &[name]);
+        } else if let Some(err) = result.pointer("/content/0/text").and_then(Value::as_str) {
+            self.set_status_raw(err);
         } else {
-            result
-                .pointer("/content/0/text")
-                .and_then(Value::as_str)
-                .map(|s| s.to_string())
-                .unwrap_or_else(|| self.tr("operation failed"))
-        };
+            self.set_status_t("operation failed");
+        }
         self.refresh();
         if success && (name == "save" || name == "open") {
             self.saved_revision = Some(self.revision);
@@ -920,8 +938,7 @@ impl App {
                             );
                         }
                         if self.preferences.language != before {
-                            self.message = i18n::t(
-                                self.preferences.language,
+                            self.set_status_t(
                                 "Ready · A add · W wire · X route · M move · R rotate · E properties",
                             );
                         }
@@ -1107,7 +1124,8 @@ impl App {
             let lang = self.preferences.language;
             let muted = self.muted();
             ui.horizontal(|ui| {
-                ui.label(egui::RichText::new(&self.message).small().color(muted));
+                let response = ui.label(egui::RichText::new(&self.message).small().color(muted));
+                i18n::a11y_label(response, egui::WidgetType::Label, &self.message_a11y);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let rev_s = self.revision.to_string();
                     i18n::rich_label_fmt(ui, lang, "rev {}", &[&rev_s], |r| r.small().color(muted));
@@ -1163,7 +1181,7 @@ impl App {
                         if i18n::button(ui, lang, "Execute").clicked() {
                             match serde_json::from_str(&self.params) {
                                 Ok(v) => self.run(&self.command.clone(), v),
-                                Err(e) => self.message = e.to_string(),
+                                Err(e) => self.set_status_raw(e.to_string()),
                             }
                         }
                     });
@@ -1296,7 +1314,7 @@ impl App {
                     image.size[1] as u32,
                     image::ColorType::Rgba8,
                 ) {
-                    self.message = format!("capture failed: {e}");
+                    self.set_status_raw(format!("capture failed: {e}"));
                     eprintln!("{}", self.message);
                 }
                 self.capture = None;
@@ -1350,10 +1368,10 @@ impl eframe::App for App {
         }
     }
 }
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(not(target_arch = "wasm32"), has_hebrew_craft_font))]
 const MAX_FONT_BYTES: u64 = 64 << 20;
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(not(target_arch = "wasm32"), has_hebrew_craft_font))]
 fn is_sfnt(bytes: &[u8]) -> bool {
     matches!(
         bytes.get(..4),
@@ -1361,10 +1379,10 @@ fn is_sfnt(bytes: &[u8]) -> bool {
     )
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(not(target_arch = "wasm32"), has_hebrew_craft_font))]
 const HEBREW_ALPHABET: &str = "אבגדהוזחטיךכלםמןנסעףפץצקרשת";
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(not(target_arch = "wasm32"), has_hebrew_craft_font))]
 fn is_valid_font_data(font: &std::sync::Arc<egui::FontData>) -> bool {
     let bytes = font.font.as_ref();
     if bytes.is_empty() || !is_sfnt(bytes) {
@@ -1386,7 +1404,7 @@ fn is_valid_font_data(font: &std::sync::Arc<egui::FontData>) -> bool {
     .unwrap_or(false)
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(not(target_arch = "wasm32"), has_hebrew_craft_font))]
 fn try_insert_validated_font(
     fonts: &mut egui::FontDefinitions,
     name: &str,
@@ -1637,21 +1655,21 @@ mod tests {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
         let output = frame(&ctx, &mut app, vec![], egui::Modifiers::NONE);
-        let accesskit_labels: Vec<String> = output
+        let accesskit_texts: Vec<String> = output
             .platform_output
             .accesskit_update
             .as_ref()
             .into_iter()
             .flat_map(|u| u.nodes.iter())
-            .filter_map(|(_, node)| node.label().map(str::to_owned))
+            .filter_map(|(_, node)| node.label().or_else(|| node.value()).map(str::to_owned))
             .collect();
         assert!(
-            accesskit_labels.iter().any(|l| l == "הוספת סמל  A"),
-            "expected logical AccessKit label for Add symbol button, got {accesskit_labels:?}"
+            accesskit_texts.iter().any(|l| l == "הוספת סמל  A"),
+            "expected logical AccessKit label for Add symbol button, got {accesskit_texts:?}"
         );
         assert!(
-            !accesskit_labels.iter().any(|l| l == "A  סמל הוספת"),
-            "AccessKit label must stay logical, not visually reversed: {accesskit_labels:?}"
+            !accesskit_texts.iter().any(|l| l == "A  סמל הוספת"),
+            "AccessKit label must stay logical, not visually reversed: {accesskit_texts:?}"
         );
         let painted: String = output
             .shapes
@@ -1677,6 +1695,59 @@ mod tests {
         assert!(
             painted.contains("עברית"),
             "missing עברית button in Appearance panel: {painted}"
+        );
+        let grid_label = i18n::t_logical(i18n::Lang::Hebrew, "Show grid");
+        let grid_node = output
+            .platform_output
+            .accesskit_update
+            .as_ref()
+            .and_then(|u| {
+                u.nodes
+                    .iter()
+                    .find(|(_, node)| node.label() == Some(grid_label))
+            })
+            .map(|(_, node)| node);
+        assert!(
+            grid_node.is_some_and(|node| node.toggled() == Some(egui::accesskit::Toggled::True)),
+            "expected checked AccessKit state on Hebrew Show grid checkbox"
+        );
+        assert_eq!(
+            app.message_a11y,
+            i18n::t_logical(
+                i18n::Lang::Hebrew,
+                "Ready · A add · W wire · X route · M move · R rotate · E properties",
+            )
+        );
+        assert!(
+            accesskit_texts.iter().any(|l| l == &app.message_a11y),
+            "expected logical footer status AccessKit text {:?}, got {accesskit_texts:?}",
+            app.message_a11y
+        );
+        assert!(
+            !accesskit_texts.iter().any(|l| l == &app.message),
+            "footer AccessKit text must stay logical, not visually reversed: {:?}",
+            app.message
+        );
+
+        app.tab = Tab::Libraries;
+        app.library.catalog = Some(json!({}));
+        app.library.error = "Installed library browsing is available in the desktop build.".into();
+        let lib_output = frame(&ctx, &mut app, vec![], egui::Modifiers::NONE);
+        let expected_lib_err = i18n::t_logical(
+            i18n::Lang::Hebrew,
+            "Installed library browsing is available in the desktop build.",
+        );
+        let lib_texts: Vec<String> = lib_output
+            .platform_output
+            .accesskit_update
+            .as_ref()
+            .into_iter()
+            .flat_map(|u| u.nodes.iter())
+            .filter_map(|(_, node)| node.label().or_else(|| node.value()).map(str::to_owned))
+            .collect();
+        assert!(
+            lib_texts.iter().any(|l| l == expected_lib_err),
+            "expected logical library error AccessKit text {expected_lib_err:?}, got {lib_texts:?}"
         );
         Ok(())
     }
