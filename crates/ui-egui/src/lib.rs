@@ -366,17 +366,12 @@ impl App {
         }
     }
     fn run(&mut self, command: &str, params: Value) {
-        let lang = self.preferences.language;
-        let result = self
-            .session
-            .lock()
-            .map_err(|_| i18n::t(lang, "Session unavailable"))
-            .and_then(|mut s| {
-                s.execute(command, params, Some(self.revision))
-                    .map_err(|e| e.to_string())
-            });
+        let result = self.session.lock().ok().map(|mut s| {
+            s.execute(command, params, Some(self.revision))
+                .map_err(|e| e.to_string())
+        });
         match result {
-            Ok(v) => {
+            Some(Ok(v)) => {
                 self.set_status_tf("{} · committed", &[command]);
                 if let Some(skipped) = v
                     .pointer("/result/unassigned_components")
@@ -396,7 +391,8 @@ impl App {
                     self.selected = Some(id);
                 }
             }
-            Err(e) => self.set_status_raw(e),
+            Some(Err(e)) => self.set_status_raw(e),
+            None => self.set_status_t("Session unavailable"),
         }
         self.refresh();
     }
